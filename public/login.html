@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - Priv. Jardín de las Flores</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo-container">
+            <svg width="48" height="48" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M15 45L50 20L85 45" stroke="#D9534F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="25" y="45" width="50" height="40" rx="4" fill="#F7F3E8" stroke="#6B4E46" stroke-width="5"/>
+                <rect x="42" y="55" width="16" height="16" fill="#B39997" stroke="#6B4E46" stroke-width="3"/>
+            </svg>
+            <div>
+                <h1>Priv. Jardin de las Flores</h1>
+                <span>Acceso al Sistema de Seguridad</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="auth-container">
+        <section class="card auth-card">
+            <h2>Iniciar Sesión</h2>
+            <p class="auth-subtitle">Ingresa tus credenciales para acceder a la caseta digital</p>
+            <form action="/login" method="POST">
+                <div class="form-group">
+                    <label for="nombre_usuario">Nombre de usuario:</label>
+                    <input type="text" id="nombre_usuario" name="nombre_usuario" placeholder="Ej. guardia1" maxlength="50" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Contraseña:</label>
+                    <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn-primary">Entrar al Sistema</button>
+            </form>
+            <div class="auth-footer">
+                ¿No tienes cuenta? <a href="/registro">Crear cuenta con código</a>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

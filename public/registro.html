@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - Priv. Jardín de las Flores</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo-container">
+            <svg width="48" height="48" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M15 45L50 20L85 45" stroke="#D9534F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="25" y="45" width="50" height="40" rx="4" fill="#F7F3E8" stroke="#6B4E46" stroke-width="5"/>
+                <rect x="42" y="55" width="16" height="16" fill="#B39997" stroke="#6B4E46" stroke-width="3"/>
+            </svg>
+            <div>
+                <h1>Priv. Jardin de las Flores</h1>
+                <span>Registro de Nuevas Cuentas</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="auth-container">
+        <section class="card auth-card">
+            <h2>Crear Cuenta</h2>
+            <p class="auth-subtitle">Ingresa tu código según tu perfil de acceso</p>
+            <form action="/registrar" method="POST">
+                <div class="form-group">
+                    <label for="nombre_usuario">Nombre de usuario:</label>
+                    <input type="text" id="nombre_usuario" name="nombre_usuario" placeholder="Ej. visitante1" maxlength="50" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Contraseña (mínimo 8 caracteres):</label>
+                    <input type="password" id="password" name="password" placeholder="Mínimo 8 caracteres" minlength="8" autocomplete="new-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="codigo_acceso">Código de registro:</label>
+                    <input type="text" id="codigo_acceso" name="codigo_acceso" placeholder="GUARDIA-2026 / RESIDENTE-2026 / VISITANTE-2026" maxlength="30" required>
+                </div>
+                <button type="submit" class="btn-primary">Registrar Cuenta</button>
+            </form>
+            <div class="auth-footer">
+                ¿Ya tienes cuenta? <a href="/login">Inicia sesión aquí</a>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

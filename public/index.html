@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Acceso - Privada Jardín de las Flores</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Librería Chart.js para gráficas ejecutivas en Reportes -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="logo-container nav-flex">
+            <div class="brand-group">
+                <svg width="48" height="48" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M15 45L50 20L85 45" stroke="#D9534F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                    <rect x="25" y="45" width="50" height="40" rx="4" fill="#F7F3E8" stroke="#6B4E46" stroke-width="5"/>
+                    <rect x="42" y="55" width="16" height="16" fill="#B39997" stroke="#6B4E46" stroke-width="3"/>
+                </svg>
+                <div>
+                    <h1>Priv. Jardin de las Flores</h1>
+                    <span id="info-usuario">Cargando sesión...</span>
+                </div>
+            </div>
+            <form action="/logout" method="POST">
+                <button type="submit" class="btn-logout">Cerrar sesión</button>
+            </form>
+        </div>
+
+        <!-- Barra de navegación (Menú de opciones por secciones) -->
+        <nav id="menu-navegacion" class="sub-navbar" hidden>
+            <button class="nav-tab active" data-tab="sec-visitas" onclick="cambiarSeccion('sec-visitas', this)">
+                Control de Visitas
+            </button>
+            <button id="tab-residentes" class="nav-tab" data-tab="sec-residentes" onclick="cambiarSeccion('sec-residentes', this)" hidden>
+                Residentes y Cuotas
+            </button>
+            <button id="tab-reportes" class="nav-tab" data-tab="sec-reportes" onclick="cambiarSeccion('sec-reportes', this)" hidden>
+                Reportes y Estadísticas
+            </button>
+            <button class="nav-tab" data-tab="sec-documentos" onclick="cambiarSeccion('sec-documentos', this)">
+                Documentos (PDF / Excel)
+            </button>
+        </nav>
+    </header>
+
+    <main class="container">
+        <!-- Alerta personalizada de éxito o error -->
+        <div id="alerta" class="alerta oculto"></div>
+
+        <!-- ==================== SECCIÓN 1: CONTROL DE VISITAS ==================== -->
+        <section id="sec-visitas" class="seccion-panel">
+            <div id="layout-visitas" class="grid-layout">
+                <!-- Formulario de Entrada / Edición de Cita -->
+                <div id="panel-form-visita" class="card" hidden>
+                    <h2 id="titulo-form-visita">Registrar Entrada de Visita</h2>
+                    <form id="formEntrada">
+                        <div class="form-group">
+                            <label for="nombre">Nombre del Visitante:</label>
+                            <input type="text" id="nombre" placeholder="Ej. Juan Pérez" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="placas">Placas del Vehículo (o 'Peatón'):</label>
+                            <input type="text" id="placas" placeholder="Ej. B45-XYZ" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="casa">Número de Casa Destino:</label>
+                            <input type="text" id="casa" placeholder="Ej. 101, 102, 103" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="motivo">Motivo de Visita:</label>
+                            <select id="motivo">
+                                <option value="Visita familiar">Visita familiar</option>
+                                <option value="Paquetería / Delivery">Paquetería / Delivery</option>
+                                <option value="Servicio / Mantenimiento">Servicio / Mantenimiento</option>
+                            </select>
+                        </div>
+
+                        <!-- Escáner de Identificación Oficial (INE) para Admin y Guardia -->
+                        <div id="grupo-escaner-ine" class="form-group" hidden>
+                            <label>Identificación Oficial (INE / Licencia):</label>
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+                                <button type="button" onclick="abrirCamaraINE()" class="btn-secondary" style="flex: 1;">
+                                    Abrir Cámara Web
+                                </button>
+                                <label class="btn-secondary" style="flex: 1; text-align: center; cursor: pointer; margin: 0;">
+                                    Tomar Foto (Celular)
+                                    <input type="file" id="inputArchivoINE" accept="image/*" capture="environment" onchange="procesarArchivoINE(event)" hidden>
+                                </label>
+                            </div>
+                            <div id="contenedor-video-ine" hidden style="text-align: center; margin-bottom: 0.5rem;">
+                                <video id="videoINE" autoplay playsinline style="width: 100%; max-height: 200px; border-radius: 8px; background: #000;"></video>
+                                <button type="button" onclick="capturarFotoINE()" class="btn-corriente" style="margin-top: 0.4rem; width: 100%;">
+                                    Capturar INE
+                                </button>
+                            </div>
+                            <canvas id="canvasINE" hidden></canvas>
+                            <div id="preview-ine-box" hidden style="text-align: center; margin-top: 0.5rem;">
+                                <img id="imgPreviewINE" src="" alt="Vista previa INE" style="max-width: 100%; max-height: 160px; border-radius: 8px; border: 2px solid var(--verde-ok);">
+                                <button type="button" onclick="limpiarINE()" class="btn-eliminar" style="display: block; margin: 0.4rem auto 0;">
+                                    Quitar Foto
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-submit-visita" class="btn-primary">Autorizar Entrada</button>
+                        <button type="button" id="btn-cancelar-edicion" onclick="cargarMiVisita()" class="btn-secondary" style="width: 100%; margin-top: 0.6rem;" hidden>
+                            Cancelar Edición
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Apartado exclusivo para VISITANTE con Pase QR -->
+                <div id="panel-mi-visita" class="card" style="border-top-color: var(--verde-ok);" hidden>
+                    <div class="card-header">
+                        <h2>Tu Visita Programada</h2>
+                        <button onclick="cargarMiVisita()" class="btn-secondary">Actualizar Estado</button>
+                    </div>
+                    <div id="contenido-mi-visita"></div>
+                </div>
+
+                <!-- Tabla General de Visitas + Buscador en tiempo real (keyup) -->
+                <div id="panel-bitacora-general" class="card">
+                    <div class="card-header">
+                        <h2>Bitácora de Visitas</h2>
+                        <button onclick="cargarVisitas()" class="btn-secondary">Actualizar</button>
+                    </div>
+                    <div class="search-box">
+                        <input type="text" id="buscarVisita" placeholder="Buscar en tiempo real por visitante, placas, casa o estado...">
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Visitante</th>
+                                    <th>Placas</th>
+                                    <th>Casa</th>
+                                    <th>Entrada</th>
+                                    <th>Estado</th>
+                                    <th class="col-accion-visita">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaVisitas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN 2: GESTIÓN DE RESIDENTES ==================== -->
+        <section id="sec-residentes" class="seccion-panel" hidden>
+            <div id="layout-residentes" class="grid-layout">
+                <div id="panel-form-residente" class="card" hidden>
+                    <h2>Registrar Nuevo Residente</h2>
+                    <form id="formResidente">
+                        <div class="form-group">
+                            <label for="numCasa">Número de Casa:</label>
+                            <input type="text" id="numCasa" placeholder="Ej. 104" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="propietario">Nombre del Propietario:</label>
+                            <input type="text" id="propietario" placeholder="Ej. María López" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="telefono">Teléfono de Contacto:</label>
+                            <input type="text" id="telefono" placeholder="Ej. 6641112233" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="cuota">Estado de Cuota:</label>
+                            <select id="cuota">
+                                <option value="Al corriente">Al corriente ($0.00)</option>
+                                <option value="Adeudo">Adeudo ($650.00)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-primary">Guardar Residente</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Directorio de Residentes</h2>
+                        <button onclick="cargarResidentes()" class="btn-secondary">Actualizar</button>
+                    </div>
+                    <div class="search-box">
+                        <input type="text" id="buscarResidente" placeholder="Buscar en tiempo real por número de casa, propietario o cuota...">
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Casa</th>
+                                    <th>Propietario</th>
+                                    <th>Teléfono</th>
+                                    <th>Cuota / Adeudo</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaResidentes"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN 3: REPORTES Y ESTADÍSTICAS ==================== -->
+        <section id="sec-reportes" class="seccion-panel" hidden>
+            <!-- Tarjetas con Funciones de Agregación (COUNT, SUM, AVG) -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Total Visitas Registradas (COUNT)</span>
+                    <strong id="stat-total-visitas" class="stat-value">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Visitas Activas En Curso (SUM)</span>
+                    <strong id="stat-visitas-activas" class="stat-value" style="color: var(--verde-ok);">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Suma Total de Adeudos (SUM)</span>
+                    <strong id="stat-suma-adeudos" class="stat-value" style="color: var(--rojo-techo);">$0.00</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Promedio de Adeudo por Casa (AVG)</span>
+                    <strong id="stat-promedio-adeudo" class="stat-value">$0.00</strong>
+                </div>
+            </div>
+
+            <!-- Gráficas Visuales (Chart.js) -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+                <div class="card">
+                    <h2>Visitas Totales por Vivienda</h2>
+                    <div style="position: relative; height: 240px;">
+                        <canvas id="graficaVisitasCasas"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h2>Distribución de Cuotas de Mantenimiento</h2>
+                    <div style="position: relative; height: 240px;">
+                        <canvas id="graficaEstadoCuotas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-layout" style="margin-top: 1.5rem;">
+                <!-- Tabla alimentada por la VISTA SQL (vista_resumen_casas) -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Resumen por Casa (Vista SQL)</h2>
+                        <button onclick="cargarReportes()" class="btn-secondary">Refrescar</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Casa</th>
+                                    <th>Propietario</th>
+                                    <th>Cuota</th>
+                                    <th>Total Visitas</th>
+                                    <th>Activas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaVistaCasas"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Subconsulta + Auditoría de Transacciones (TIMESTAMP) -->
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    <div class="card">
+                        <h2>Casas con Visitas &ge; Promedio (Subconsulta)</h2>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Casa Destino</th>
+                                        <th>Visitas Recibidas</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaSubconsulta"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h2>Bitácora de Transacciones (TIMESTAMP)</h2>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Acción</th>
+                                        <th>Detalle</th>
+                                        <th>Usuario</th>
+                                        <th>Fecha / Hora</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaAuditoria"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN 4: DOCUMENTOS (PDF Y EXCEL) ==================== -->
+        <section id="sec-documentos" class="seccion-panel" hidden>
+            <div id="layout-documentos" class="grid-layout">
+                <!-- Formulario de subida (Admin y Guardia) -->
+                <div id="panel-form-documento" class="card" hidden>
+                    <h2>Subir Archivo (PDF o Excel)</h2>
+                    <form id="formDocumento" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="tituloDoc">Título del Documento:</label>
+                            <input type="text" id="tituloDoc" placeholder="Ej. Reglamento Interno 2026 o Estado de Cuenta" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="archivoDoc">Seleccionar archivo (.pdf, .xlsx, .xls):</label>
+                            <input type="file" id="archivoDoc" accept=".pdf,.xlsx,.xls" required>
+                        </div>
+                        <button type="submit" class="btn-primary">Subir a Servidor y Base de Datos</button>
+                    </form>
+                </div>
+
+                <!-- Lista de documentos disponibles para descarga -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Repositorio de Documentos</h2>
+                        <button onclick="cargarDocumentos()" class="btn-secondary">Actualizar</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Título</th>
+                                    <th>Archivo</th>
+                                    <th>Formato</th>
+                                    <th>Subido por</th>
+                                    <th>Descarga</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaDocumentos"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== MODAL: EXPEDIENTE DE VISITA E INE ==================== -->
+        <div id="modal-detalle-ine" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; z-index: 1000; padding: 1rem;">
+            <div class="card" style="max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto; border-top-color: var(--cafe-madera);">
+                <div class="card-header">
+                    <h2>Expediente de Visita e INE</h2>
+                    <button type="button" onclick="cerrarModalINE()" class="btn-eliminar">Cerrar</button>
+                </div>
+                <div id="contenido-modal-ine"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const API_URL = '/api';
+        let rolActual = '';
+        let usuarioActual = '';
+        let ipLocalSesion = window.location.hostname;
+        let listaVisitasCache = [];
+        let listaResidentesCache = [];
+        let visitaActivaCache = null;
+        let editandoMiVisita = false;
+        let chartVisitasInstance = null;
+        let chartCuotasInstance = null;
+        let fotoIneBase64 = null;
+        let streamCamaraINE = null;
+
+        function mostrarAlerta(mensaje, tipo) {
+            const alerta = document.getElementById('alerta');
+            alerta.innerHTML = `<strong>${tipo === 'exito' ? 'Operación exitosa:' : 'Atención:'}</strong> ${mensaje}`;
+            alerta.className = `alerta ${tipo}`;
+            setTimeout(() => alerta.className = 'alerta oculto', 5500);
+        }
+
+        function cambiarSeccion(idSeccion, boton) {
+            document.querySelectorAll('.seccion-panel').forEach(sec => sec.hidden = true);
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(idSeccion).hidden = false;
+            boton.classList.add('active');
+
+            if (idSeccion === 'sec-reportes') cargarReportes();
+            if (idSeccion === 'sec-documentos') cargarDocumentos();
+        }
+
+        async function iniciarSistema() {
+            const res = await fetch(`${API_URL}/sesion-actual`);
+            if (res.redirected || !res.ok) {
+                window.location.href = '/login';
+                return;
+            }
+            const sesion = await res.json();
+            rolActual = sesion.tipo_usuario;
+            usuarioActual = sesion.nombre_usuario;
+            if (sesion.ip_local) ipLocalSesion = sesion.ip_local;
+            document.getElementById('info-usuario').textContent = 
+                `Usuario: ${usuarioActual} | Rol: ${rolActual.toUpperCase()}`;
+
+            if (rolActual === 'visitante') {
+                document.getElementById('panel-bitacora-general').hidden = true;
+                await cargarMiVisita();
+                return;
+            }
+
+            // Mostrar barra de navegación para admin, guardia y residente
+            document.getElementById('menu-navegacion').hidden = false;
+
+            if (rolActual === 'admin' || rolActual === 'guardia') {
+                document.getElementById('panel-form-visita').hidden = false;
+                document.getElementById('grupo-escaner-ine').hidden = false;
+                document.getElementById('tab-residentes').hidden = false;
+                document.getElementById('tab-reportes').hidden = false;
+                document.getElementById('panel-form-documento').hidden = false;
+                cargarResidentes();
+
+                if (rolActual === 'admin') {
+                    document.getElementById('panel-form-residente').hidden = false;
+                } else {
+                    document.getElementById('layout-residentes').style.gridTemplateColumns = '1fr';
+                }
+            } else {
+                // Rol RESIDENTE
+                document.getElementById('layout-visitas').style.gridTemplateColumns = '1fr';
+                document.getElementById('layout-documentos').style.gridTemplateColumns = '1fr';
+                document.querySelector('.col-accion-visita').hidden = true;
+            }
+
+            cargarVisitas();
+        }
+
+        // ================= ESCÁNER DE INE Y EXPEDIENTE MODAL =================
+        function comprimirImagenCanvas(imgElement) {
+            const canvas = document.getElementById('canvasINE');
+            const maxAncho = 640;
+            const escala = Math.min(1, maxAncho / imgElement.width);
+            canvas.width = imgElement.width * escala;
+            canvas.height = imgElement.height * escala;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/jpeg', 0.75);
+        }
+
+        async function abrirCamaraINE() {
+            try {
+                streamCamaraINE = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                const video = document.getElementById('videoINE');
+                video.srcObject = streamCamaraINE;
+                document.getElementById('contenedor-video-ine').hidden = false;
+            } catch (err) {
+                mostrarAlerta('No se pudo abrir la cámara web en vivo (usa el botón "Tomar Foto (Celular)" o entra desde localhost).', 'error');
+            }
+        }
+
+        function capturarFotoINE() {
+            const video = document.getElementById('videoINE');
+            const canvas = document.getElementById('canvasINE');
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 400;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            fotoIneBase64 = canvas.toDataURL('image/jpeg', 0.75);
+
+            document.getElementById('imgPreviewINE').src = fotoIneBase64;
+            document.getElementById('preview-ine-box').hidden = false;
+            detenerCamaraINE();
+        }
+
+        function detenerCamaraINE() {
+            if (streamCamaraINE) {
+                streamCamaraINE.getTracks().forEach(t => t.stop());
+                streamCamaraINE = null;
+            }
+            document.getElementById('contenedor-video-ine').hidden = true;
+        }
+
+        function procesarArchivoINE(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    fotoIneBase64 = comprimirImagenCanvas(img);
+                    document.getElementById('imgPreviewINE').src = fotoIneBase64;
+                    document.getElementById('preview-ine-box').hidden = false;
+                    detenerCamaraINE();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function limpiarINE() {
+            fotoIneBase64 = null;
+            document.getElementById('preview-ine-box').hidden = true;
+            document.getElementById('imgPreviewINE').src = '';
+            const input = document.getElementById('inputArchivoINE');
+            if (input) input.value = '';
+            detenerCamaraINE();
+        }
+
+        function verFichaVisitaINE(idVisita) {
+            const v = listaVisitasCache.find(item => item.id_visita === idVisita);
+            if (!v) return;
+            const modal = document.getElementById('modal-detalle-ine');
+            const contenido = document.getElementById('contenido-modal-ine');
+            const entrada = new Date(v.fecha_entrada).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
+            const salida = v.fecha_salida 
+                ? new Date(v.fecha_salida).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) 
+                : 'Pendiente de salida';
+
+            contenido.innerHTML = `
+                <div class="pase-visita">
+                    <p><strong>Folio:</strong> #${v.id_visita} (${v.estado})</p>
+                    <p><strong>Visitante:</strong> ${v.nombre_visitante}</p>
+                    <p><strong>Casa Destino:</strong> Casa ${v.numero_casa_destino}</p>
+                    <p><strong>Placas:</strong> <span class="badge-placa">${v.placas}</span></p>
+                    <p><strong>Motivo:</strong> ${v.motivo}</p>
+                    <p><strong>Entrada:</strong> ${entrada}</p>
+                    <p><strong>Salida:</strong> ${salida}</p>
+                    <hr style="margin: 1rem 0; border-color: #D6CBBF;">
+                    <strong>Identificación Oficial (INE):</strong>
+                    ${v.foto_ine 
+                        ? `<img src="${v.foto_ine}" alt="INE de ${v.nombre_visitante}" style="width: 100%; border-radius: 8px; margin-top: 0.5rem; border: 2px solid var(--cafe-madera);">`
+                        : `<p style="color: #777; margin-top: 0.4rem;">Sin captura de INE registrada para esta visita.</p>
+                           <label class="btn-primary" style="display:block; text-align:center; cursor:pointer; margin-top:0.6rem;">
+                               Escanear / Subir INE Ahora
+                               <input type="file" accept="image/*" capture="environment" onchange="adjuntarINEExistente(event, ${v.id_visita})" hidden>
+                           </label>`
+                    }
+                </div>
+            `;
+            modal.style.display = 'flex';
+        }
+
+        async function adjuntarINEExistente(event, idVisita) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = async () => {
+                    const base64 = comprimirImagenCanvas(img);
+                    const res = await fetch(`${API_URL}/visitas/${idVisita}/ine`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ foto_ine: base64 })
+                    });
+                    const data = await res.json();
+                    if (res.ok) {
+                        mostrarAlerta(data.mensaje, 'exito');
+                        await cargarVisitas();
+                        verFichaVisitaINE(idVisita);
+                    } else {
+                        mostrarAlerta(data.error, 'error');
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function cerrarModalINE() {
+            document.getElementById('modal-detalle-ine').style.display = 'none';
+        }
+
+        // ================= LÓGICA VISITANTE (NOMBRE AUTOCOMPLETO BLOQUEADO + PASE QR) =================
+        async function cargarMiVisita() {
+            const res = await fetch(`${API_URL}/mi-visita`);
+            if (!res.ok) return;
+            visitaActivaCache = await res.json();
+            editandoMiVisita = false;
+
+            const panelForm = document.getElementById('panel-form-visita');
+            const panelMiVisita = document.getElementById('panel-mi-visita');
+            const contenedor = document.getElementById('contenido-mi-visita');
+            const layout = document.getElementById('layout-visitas');
+            const inputNombre = document.getElementById('nombre');
+            const btnCancelar = document.getElementById('btn-cancelar-edicion');
+
+            layout.style.gridTemplateColumns = '1fr';
+            layout.style.maxWidth = '600px';
+            layout.style.margin = '0 auto';
+
+            // Bloquear y autocompletar el nombre con el usuario de sesión
+            inputNombre.value = usuarioActual;
+            inputNombre.readOnly = true;
+            inputNombre.style.backgroundColor = '#EAE4DA';
+            inputNombre.style.cursor = 'not-allowed';
+            btnCancelar.hidden = true;
+
+            if (visitaActivaCache) {
+                panelForm.hidden = true;
+                panelMiVisita.hidden = false;
+                const fechaHora = new Date(visitaActivaCache.fecha_entrada).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+                const esAutorizada = visitaActivaCache.estado === 'En curso';
+
+                const puerto = window.location.port ? `:${window.location.port}` : '';
+                const urlPase = `http://${ipLocalSesion}${puerto}/pase/${visitaActivaCache.id_visita}`;
+                const urlQR = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=6B4E46&bgcolor=FFFFFF&data=${encodeURIComponent(urlPase)}`;
+
+                contenedor.innerHTML = `
+                    <div class="pase-visita">
+                        <div class="pase-badge" style="background-color: ${esAutorizada ? 'var(--verde-ok)' : '#C87D20'};">
+                            ${esAutorizada ? 'ENTRADA AUTORIZADA • EN CURSO' : 'PENDIENTE DE AUTORIZACIÓN EN CASETA'} • FOLIO #${visitaActivaCache.id_visita}
+                        </div>
+                        <div style="text-align: center; margin: 1rem 0;">
+                            <img src="${urlQR}" alt="Código QR de Acceso" style="border: 3px solid var(--cafe-madera); border-radius: 10px; padding: 6px; background: #fff;">
+                            <div style="font-size: 0.8rem; color: var(--cafe-madera); font-weight: 700; margin-top: 0.3rem;">
+                                PASE DIGITAL DE CASETA
+                            </div>
+                        </div>
+                        <p><strong>Visitante:</strong> ${visitaActivaCache.nombre_visitante}</p>
+                        <p><strong>Casa Destino:</strong> Casa ${visitaActivaCache.numero_casa_destino}</p>
+                        <p><strong>Placas / Acceso:</strong> <span class="badge-placa">${visitaActivaCache.placas}</span></p>
+                        <p><strong>Motivo:</strong> ${visitaActivaCache.motivo}</p>
+                        <p><strong>Última Actualización / Registro:</strong> ${fechaHora}</p>
+                        <div style="margin-top: 1rem;">
+                            <button type="button" onclick="activarEdicionMiVisita()" class="btn-primary">
+                                Modificar Datos de Mi Cita
+                            </button>
+                        </div>
+                        <div class="pase-nota">
+                            Muestra este código QR al guardia en caseta para que autorice tu acceso. Puedes actualizar tus placas, casa destino o motivo antes de tu salida (tu nombre de usuario no puede modificarse).
+                        </div>
+                    </div>
+                `;
+            } else {
+                panelForm.hidden = false;
+                panelMiVisita.hidden = true;
+                document.getElementById('titulo-form-visita').textContent = 'Programar Mi Visita';
+                document.getElementById('btn-submit-visita').textContent = 'Programar Visita';
+            }
+        }
+
+        function activarEdicionMiVisita() {
+            if (!visitaActivaCache) return;
+            editandoMiVisita = true;
+
+            document.getElementById('panel-mi-visita').hidden = true;
+            document.getElementById('panel-form-visita').hidden = false;
+            document.getElementById('btn-cancelar-edicion').hidden = false;
+            document.getElementById('titulo-form-visita').textContent = 'Modificar Mi Visita Programada';
+            document.getElementById('btn-submit-visita').textContent = 'Guardar Cambios';
+
+            const inputNombre = document.getElementById('nombre');
+            inputNombre.value = usuarioActual;
+            inputNombre.readOnly = true;
+            inputNombre.style.backgroundColor = '#EAE4DA';
+            inputNombre.style.cursor = 'not-allowed';
+
+            document.getElementById('placas').value = visitaActivaCache.placas;
+            document.getElementById('casa').value = visitaActivaCache.numero_casa_destino;
+            document.getElementById('motivo').value = visitaActivaCache.motivo;
+        }
+
+        // ================= VISITAS + BÚSQUEDA KEYUP =================
+        async function cargarVisitas() {
+            const res = await fetch(`${API_URL}/visitas`);
+            listaVisitasCache = await res.json();
+            renderizarVisitas(listaVisitasCache);
+        }
+
+        function renderizarVisitas(visitas) {
+            const tbody = document.getElementById('tablaVisitas');
+            tbody.innerHTML = '';
+
+            visitas.forEach(v => {
+                const fecha = new Date(v.fecha_entrada).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                const esActiva = v.estado === 'En curso';
+                const esPendiente = v.estado === 'Pendiente';
+                const puedeEditar = (rolActual === 'admin' || rolActual === 'guardia');
+
+                let claseEstado = 'finalizada';
+                if (esActiva) claseEstado = 'activa';
+                else if (esPendiente) claseEstado = 'adeudo';
+
+                let botonEstado = '';
+                if (esPendiente) {
+                    botonEstado = `<button onclick="autorizarVisita(${v.id_visita})" class="btn-corriente">Autorizar Entrada</button>`;
+                } else if (esActiva) {
+                    botonEstado = `<button onclick="registrarSalida(${v.id_visita})" class="btn-salida">Dar Salida</button>`;
+                } else {
+                    botonEstado = `<small>Salió: ${new Date(v.fecha_salida).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</small>`;
+                }
+
+                const etiquetaIne = v.foto_ine 
+                    ? `<span style="color: var(--verde-ok); font-weight:700; font-size:0.75rem;"> • INE ✓</span>` 
+                    : '';
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${v.nombre_visitante}</strong>${etiquetaIne}<br><small>${v.motivo}</small></td>
+                        <td><span class="badge-placa">${v.placas}</span></td>
+                        <td>Casa ${v.numero_casa_destino}</td>
+                        <td>${fecha}</td>
+                        <td><span class="status ${claseEstado}">${v.estado}</span></td>
+                        ${puedeEditar ? `
+                            <td>
+                                <div class="acciones-grupo">
+                                    <button onclick="verFichaVisitaINE(${v.id_visita})" class="btn-secondary">Ver INE / Ficha</button>
+                                    ${botonEstado}
+                                    <button onclick="eliminarVisita(${v.id_visita}, '${v.nombre_visitante}')" class="btn-eliminar">Eliminar</button>
+                                </div>
+                            </td>
+                        ` : ''}
+                    </tr>
+                `;
+            });
+        }
+
+        // Evento KEYUP en tiempo real para Visitas
+        document.getElementById('buscarVisita').addEventListener('keyup', (e) => {
+            const termino = e.target.value.toLowerCase().trim();
+            const filtradas = listaVisitasCache.filter(v =>
+                v.nombre_visitante.toLowerCase().includes(termino) ||
+                v.placas.toLowerCase().includes(termino) ||
+                v.numero_casa_destino.toLowerCase().includes(termino) ||
+                v.estado.toLowerCase().includes(termino)
+            );
+            renderizarVisitas(filtradas);
+        });
+
+        document.getElementById('formEntrada').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const datos = {
+                nombre_visitante: rolActual === 'visitante' ? usuarioActual : document.getElementById('nombre').value.trim(),
+                placas: document.getElementById('placas').value.trim().toUpperCase(),
+                numero_casa_destino: document.getElementById('casa').value.trim(),
+                motivo: document.getElementById('motivo').value,
+                foto_ine: fotoIneBase64
+            };
+
+            const esEdicionVisitante = (rolActual === 'visitante' && editandoMiVisita);
+            const urlDestino = esEdicionVisitante ? `${API_URL}/mi-visita` : `${API_URL}/visitas`;
+            const metodoHttp = esEdicionVisitante ? 'PUT' : 'POST';
+
+            const res = await fetch(urlDestino, {
+                method: metodoHttp,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datos)
+            });
+            const resultado = await res.json();
+            if (!res.ok) {
+                mostrarAlerta(resultado.error, 'error');
+            } else {
+                mostrarAlerta(resultado.mensaje, 'exito');
+                document.getElementById('formEntrada').reset();
+                limpiarINE();
+                if (rolActual === 'visitante') await cargarMiVisita();
+                else cargarVisitas();
+            }
+        });
+
+        async function autorizarVisita(id) {
+            const res = await fetch(`${API_URL}/visitas/${id}/autorizar`, { method: 'PUT' });
+            const resultado = await res.json();
+            if (!res.ok) mostrarAlerta(resultado.error, 'error');
+            else {
+                mostrarAlerta(resultado.mensaje, 'exito');
+                cargarVisitas();
+            }
+        }
+
+        async function registrarSalida(id) {
+            const res = await fetch(`${API_URL}/visitas/${id}/salida`, { method: 'PUT' });
+            const resultado = await res.json();
+            if (!res.ok) mostrarAlerta(resultado.error, 'error');
+            else {
+                mostrarAlerta(resultado.mensaje, 'exito');
+                cargarVisitas();
+            }
+        }
+
+        async function eliminarVisita(id, nombre) {
+            if (!confirm(`¿Seguro que deseas eliminar el registro de visita de "${nombre}"?`)) return;
+            const res = await fetch(`${API_URL}/visitas/${id}`, { method: 'DELETE' });
+            const resultado = await res.json();
+            if (!res.ok) mostrarAlerta(resultado.error, 'error');
+            else {
+                mostrarAlerta(resultado.mensaje, 'exito');
+                cargarVisitas();
+            }
+        }
+
+        // ================= RESIDENTES + BÚSQUEDA KEYUP =================
+        async function cargarResidentes() {
+            const res = await fetch(`${API_URL}/residentes`);
+            if (!res.ok) return;
+            listaResidentesCache = await res.json();
+            renderizarResidentes(listaResidentesCache);
+        }
+
+        function renderizarResidentes(residentes) {
+            const tbody = document.getElementById('tablaResidentes');
+            tbody.innerHTML = '';
+
+            residentes.forEach(r => {
+                const alCorriente = r.estado_cuota === 'Al corriente';
+                const siguienteEstado = alCorriente ? 'Adeudo' : 'Al corriente';
+                const textoBoton = alCorriente ? 'Marcar Adeudo' : 'Poner al Corriente';
+                const esAdmin = (rolActual === 'admin');
+                const monto = parseFloat(r.monto_adeudo || 0).toFixed(2);
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>Casa ${r.numero_casa}</strong></td>
+                        <td>${r.nombre_propietario}</td>
+                        <td>${r.telefono}</td>
+                        <td>
+                            <span class="status ${alCorriente ? 'activa' : 'adeudo'}">${r.estado_cuota}</span>
+                            <br><small>Saldo: $${monto}</small>
+                        </td>
+                        <td>
+                            <div class="acciones-grupo">
+                                <button onclick="cambiarCuota(${r.id_residente}, '${siguienteEstado}')" 
+                                        class="${alCorriente ? 'btn-adeudo' : 'btn-corriente'}">
+                                    ${textoBoton}
+                                </button>
+                                ${esAdmin ? `<button onclick="eliminarResidente(${r.id_residente}, '${r.numero_casa}')" class="btn-eliminar">Eliminar</button>` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Evento KEYUP en tiempo real para Residentes
+        document.getElementById('buscarResidente').addEventListener('keyup', (e) => {
+            const termino = e.target.value.toLowerCase().trim();
+            const filtrados = listaResidentesCache.filter(r =>
+                r.numero_casa.toLowerCase().includes(termino) ||
+                r.nombre_propietario.toLowerCase().includes(termino) ||
+                r.estado_cuota.toLowerCase().includes(termino)
+            );
+            renderizarResidentes(filtrados);
+        });
+
+        async function cambiarCuota(id, nuevoEstado) {
+            const res = await fetch(`${API_URL}/residentes/${id}/cuota`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nuevo_estado: nuevoEstado })
+            });
+            const resultado = await res.json();
+            if (!res.ok) mostrarAlerta(resultado.error, 'error');
+            else {
+                mostrarAlerta(resultado.mensaje, 'exito');
+                cargarResidentes();
+            }
+        }
+
+        async function eliminarResidente(id, numCasa) {
+            if (!confirm(`¿Seguro que deseas eliminar a la Casa ${numCasa} del directorio?`)) return;
+            const res = await fetch(`${API_URL}/residentes/${id}`, { method: 'DELETE' });
+            const resultado = await res.json();
+            if (!res.ok) mostrarAlerta(resultado.error, 'error');
+            else {
+                mostrarAlerta(resultado.mensaje, 'exito');
+                cargarResidentes();
+            }
+        }
+
+        document.getElementById('formResidente').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const datos = {
+                numero_casa: document.getElementById('numCasa').value.trim(),
+                nombre_propietario: document.getElementById('propietario').value.trim(),
+                telefono: document.getElementById('telefono').value.trim(),
+                estado_cuota: document.getElementById('cuota').value
+            };
+            const res = await fetch(`${API_URL}/residentes`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datos)
+            });
+            const resultado = await res.json();
+            if (!res.ok) mostrarAlerta(resultado.error, 'error');
+            else {
+                mostrarAlerta(resultado.mensaje, 'exito');
+                document.getElementById('formResidente').reset();
+                cargarResidentes();
+            }
+        });
+
+        // ================= REPORTES (AGREGACIONES, VISTA, SUBCONSULTA Y GRÁFICAS) =================
+        function renderizarGraficas(resumenVista) {
+            if (typeof Chart === 'undefined') return;
+
+            const etiquetasCasas = resumenVista.map(r => `Casa ${r.numero_casa}`);
+            const datosVisitas = resumenVista.map(r => Number(r.total_visitas));
+            const alCorrienteCount = resumenVista.filter(r => r.estado_cuota === 'Al corriente').length;
+            const adeudoCount = resumenVista.filter(r => r.estado_cuota === 'Adeudo').length;
+
+            if (chartVisitasInstance) chartVisitasInstance.destroy();
+            if (chartCuotasInstance) chartCuotasInstance.destroy();
+
+            const ctxVisitas = document.getElementById('graficaVisitasCasas').getContext('2d');
+            chartVisitasInstance = new Chart(ctxVisitas, {
+                type: 'bar',
+                data: {
+                    labels: etiquetasCasas,
+                    datasets: [{
+                        label: 'Visitas Recibidas',
+                        data: datosVisitas,
+                        backgroundColor: '#6B4E46',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
+            });
+
+            const ctxCuotas = document.getElementById('graficaEstadoCuotas').getContext('2d');
+            chartCuotasInstance = new Chart(ctxCuotas, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Al corriente', 'Con adeudo ($650)'],
+                    datasets: [{
+                        data: [alCorrienteCount, adeudoCount],
+                        backgroundColor: ['#4E7A5B', '#D9534F'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        async function cargarReportes() {
+            const res = await fetch(`${API_URL}/reportes/estadisticas`);
+            if (!res.ok) return;
+            const data = await res.json();
+
+            document.getElementById('stat-total-visitas').textContent = data.totalesVisitas.total_visitas || 0;
+            document.getElementById('stat-visitas-activas').textContent = data.totalesVisitas.visitas_activas || 0;
+            document.getElementById('stat-suma-adeudos').textContent = `$${parseFloat(data.totalesCuotas.suma_adeudos || 0).toFixed(2)}`;
+            document.getElementById('stat-promedio-adeudo').textContent = `$${parseFloat(data.totalesCuotas.promedio_adeudo || 0).toFixed(2)}`;
+
+            renderizarGraficas(data.resumenVista);
+
+            const tbodyVista = document.getElementById('tablaVistaCasas');
+            tbodyVista.innerHTML = data.resumenVista.map(row => `
+                <tr>
+                    <td><strong>Casa ${row.numero_casa}</strong></td>
+                    <td>${row.nombre_propietario}</td>
+                    <td><span class="status ${row.estado_cuota === 'Al corriente' ? 'activa' : 'adeudo'}">${row.estado_cuota}</span></td>
+                    <td>${row.total_visitas}</td>
+                    <td>${row.visitas_activas}</td>
+                </tr>
+            `).join('');
+
+            const tbodySub = document.getElementById('tablaSubconsulta');
+            tbodySub.innerHTML = data.casasDestacadas.map(row => `
+                <tr>
+                    <td><strong>Casa ${row.numero_casa_destino}</strong></td>
+                    <td>${row.visitas_recibidas} visitas</td>
+                </tr>
+            `).join('');
+
+            const tbodyAud = document.getElementById('tablaAuditoria');
+            tbodyAud.innerHTML = data.auditoria.map(a => `
+                <tr>
+                    <td><span class="badge-placa">${a.accion}</span></td>
+                    <td><small>${a.detalle}</small></td>
+                    <td>${a.usuario_responsable}</td>
+                    <td><small>${new Date(a.fecha_registro).toLocaleString([], {dateStyle: 'short', timeStyle: 'short'})}</small></td>
+                </tr>
+            `).join('');
+        }
+
+        // ================= DOCUMENTOS (SUBIDA Y DESCARGA PDF / EXCEL) =================
+        async function cargarDocumentos() {
+            const res = await fetch(`${API_URL}/documentos`);
+            if (!res.ok) return;
+            const docs = await res.json();
+            const tbody = document.getElementById('tablaDocumentos');
+
+            if (docs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No hay documentos subidos aún.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = docs.map(d => `
+                <tr>
+                    <td><strong>${d.titulo}</strong></td>
+                    <td>${d.nombre_archivo}</td>
+                    <td><span class="status ${d.tipo_archivo === 'PDF' ? 'adeudo' : 'activa'}">${d.tipo_archivo}</span></td>
+                    <td>${d.subido_por}</td>
+                    <td>
+                        <a href="${API_URL}/documentos/${d.id_documento}/descargar" class="btn-corriente" style="text-decoration:none; display:inline-block;">
+                            Descargar
+                        </a>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('formDocumento').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData();
+            formData.append('titulo', document.getElementById('tituloDoc').value.trim());
+            formData.append('archivo', document.getElementById('archivoDoc').files[0]);
+
+            const res = await fetch(`${API_URL}/documentos`, {
+                method: 'POST',
+                body: formData
+            });
+            const resultado = await res.json();
+            if (!res.ok) {
+                mostrarAlerta(resultado.error, 'error');
+            } else {
+                mostrarAlerta(resultado.mensaje, 'exito');
+                document.getElementById('formDocumento').reset();
+                cargarDocumentos();
+            }
+        });
+
+        iniciarSistema();
+    </script>
+</body>
+</html>
